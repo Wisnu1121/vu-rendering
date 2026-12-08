@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IMVU 8K UHD Studio — AI & Real-Time Avatar Render Enhancer</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                    },
+                    colors: {
+                        obsidian: {
+                            950: '#070709',
+                            900: '#0d0d11',
+                            850: '#131319',
+                            800: '#1a1a22',
+                            700: '#262632',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Kustomisasi Scrollbar Obsidian */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0d0d11;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #262632;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3b3b4d;
+        }
+
+        /* Pola latar belakang viewport ala Lightroom / Topaz Photo AI */
+        .viewport-checker {
+            background-color: #08080b;
+            background-image:
+                radial-gradient(circle at 50% 45%, rgba(99, 102, 241, 0.06), transparent 65%),
+                linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+            background-size: 100% 100%, 28px 28px, 28px 28px;
+        }
+
+        /* Styling Range Slider Kustom */
+        input[type="range"].studio-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 5px;
+            background: #22222c;
+            border-radius: 999px;
+            outline: none;
+            cursor: pointer;
+        }
+        input[type="range"].studio-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #818cf8;
+            border: 2px solid #ffffff;
+            box-shadow: 0 0 10px rgba(129, 140, 248, 0.65);
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        input[type="range"].studio-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.18);
+            background: #a5b4fc;
+        }
+        input[type="range"].studio-slider::-moz-range-thumb {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #818cf8;
+            border: 2px solid #ffffff;
+            box-shadow: 0 0 10px rgba(129, 140, 248, 0.65);
+            cursor: pointer;
+        }
+
+        /* Animasi Pemindaian AI */
+        @keyframes scanLine {
+            0% { top: 0%; opacity: 0.2; }
+            50% { opacity: 1; }
+            100% { top: 100%; opacity: 0.2; }
+        }
+        .ai-scan-bar {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #818cf8, #e879f9, transparent);
+            box-shadow: 0 0 20px 4px rgba(168, 85, 247, 0.65);
+            animation: scanLine 2.1s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="bg-obsidian-950 text-zinc-100 font-sans antialiased min-h-screen flex flex-col lg:h-screen lg:overflow-hidden selection:bg-indigo-500 selection:text-white">
+
+    <!-- Container Notifikasi Toast -->
+    <div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- HEADER WORKSTATION ATAS -->
+    <header class="h-14 border-b border-zinc-800/80 bg-obsidian-900/95 backdrop-blur-md px-4 lg:px-6 flex items-center justify-between shrink-0 z-30">
+        <!-- Brand & Logo -->
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 via-violet-600 to-fuchsia-600 flex items-center justify-center shadow-lg shadow-indigo-500/25 border border-white/15">
+                <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="font-display font-bold text-sm sm:text-base tracking-tight text-white">IMVU 8K UHD Studio</h1>
+                    <span class="text-[10px] font-mono font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                        UHD 7680×4320
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status Resolusi & Tombol Aksi Cepat -->
+        <div class="flex items-center gap-2 sm:gap-3">
+            <!-- Lencana Metadata Resolusi Input -> Output -->
+            <div id="header-meta-badge" class="hidden md:flex items-center gap-2 px-3 py-1 rounded-lg bg-obsidian-850 border border-zinc-800 text-[11px] font-mono">
+                <span class="text-zinc-400">IN: <strong id="meta-input-res" class="text-zinc-200">--×--</strong></span>
+                <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                </svg>
+                <span class="text-indigo-300">OUT: <strong id="meta-output-res" class="text-white font-semibold">7680×4320 (8K)</strong></span>
+            </div>
+
+            <!-- Tombol Muat Contoh Avatar IMVU -->
+            <button id="btn-load-demo" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 text-zinc-200 text-xs font-medium border border-zinc-700/80 transition active:scale-95">
+                <svg class="w-3.5 h-3.5 text-fuchsia-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span class="hidden sm:inline">Contoh Avatar</span>
+                <span class="sm:hidden">Demo</span>
+            </button>
+
+            <!-- Tombol Unggah Gambar Baru -->
+            <button id="btn-trigger-upload" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 text-zinc-200 text-xs font-medium border border-zinc-700/80 transition active:scale-95">
+                <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                </svg>
+                <span>Unggah Foto</span>
+            </button>
+
+            <!-- Tombol Ekspor / Unduh Cepat -->
+            <button id="btn-header-download" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-xs font-semibold shadow-lg shadow-indigo-600/25 transition active:scale-95">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                <span>Unduh 8K</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Input File Tersembunyi -->
+    <input type="file" id="file-input" accept="image/png, image/jpeg, image/webp" class="hidden">
+
+    <!-- WORKSPACE UTAMA: VIEWPORT KANVAS (KIRI) + INSPECTOR PANEL (KANAN) -->
+    <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+        <!-- AREA VIEWPORT KANVAS & BEFORE/AFTER SPLIT SLIDER -->
+        <main class="flex-1 flex flex-col relative viewport-checker overflow-hidden min-h-[380px] sm:min-h-[460px]">
+            
+            <!-- Toolbar Melayang Atas Viewport -->
+            <div class="p-3 sm:px-5 flex flex-wrap items-center justify-between gap-2 z-20 pointer-events-none">
+                <!-- Indikator Mode Aktif -->
+                <div class="pointer-events-auto flex items-center gap-2 px-3 py-1.5 rounded-xl bg-obsidian-900/90 backdrop-blur-md border border-zinc-800/90 shadow-lg">
+                    <span id="viewport-status-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span id="viewport-mode-label" class="text-xs font-medium text-zinc-200">Mode A: Real-Time UHD Enhancer</span>
+                </div>
+
+                <!-- Kontrol Split View & Reset -->
+                <div class="pointer-events-auto flex items-center gap-1.5 bg-obsidian-900/90 backdrop-blur-md p-1 rounded-xl border border-zinc-800/90 shadow-lg">
+                    <button id="btn-split-center" class="px-2.5 py-1 rounded-lg text-[11px] font-medium text-zinc-300 hover:text-white hover:bg-obsidian-800 transition" title="Pusatkan garis pembanding 50%">
+                        Split 50%
+                    </button>
+                    <button id="btn-hold-original" class="px-2.5 py-1 rounded-lg text-[11px] font-medium text-zinc-300 hover:text-white hover:bg-obsidian-800 transition select-none" title="Tahan untuk melihat foto asli 100%">
+                        Tahan: Asli
+                    </button>
+                    <button id="btn-reset-params" class="px-2.5 py-1 rounded-lg text-[11px] font-medium text-rose-400 hover:bg-rose-500/10 transition" title="Kembalikan pengaturan awal">
+                        Reset
+                    </button>
+                </div>
+            </div>
+
+            <!-- Kontainer Tengah Viewport -->
+            <div id="viewport-stage" class="flex-1 relative flex items-center justify-center p-4 sm:p-6 overflow-hidden select-none">
+                
+                <!-- DROPZONE UNGGAH GAMBAR (Tampil saat belum ada gambar dimuat) -->
+                <div id="upload-dropzone" class="w-full max-w-xl p-6 sm:p-10 rounded-2xl border-2 border-dashed border-zinc-700/80 hover:border-indigo-500/80 bg-obsidian-900/80 backdrop-blur-sm text-center transition-all cursor-pointer group shadow-2xl">
+                    <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-tr from-indigo-500/20 to-fuchsia-500/20 border border-indigo-500/30 flex items-center justify-center group-hover:scale-105 transition-transform">
+                        <svg class="w-8 h-8 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                    </div>
+                    <h2 class="font-display text-lg sm:text-xl font-bold text-white mb-1.5">Unggah Screenshot Karakter IMVU</h2>
+                    <p class="text-xs sm:text-sm text-zinc-400 max-w-md mx-auto leading-relaxed mb-5">
+                        Tarik & lepas tangkapan layar avatar IMVU Anda di sini (PNG, JPG, WEBP) untuk ditingkatkan ketajaman, pencahayaan, dan teksturnya menjadi render <span class="text-indigo-300 font-semibold">UHD 8K</span>.
+                    </p>
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                        <button type="button" id="btn-dropzone-browse" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-lg shadow-indigo-600/30 transition">
+                            Pilih File dari Perangkat
+                        </button>
+                        <button type="button" id="btn-dropzone-demo" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-zinc-200 text-xs font-semibold border border-zinc-700 transition">
+                            Coba Avatar Demo IMVU
+                        </button>
+                    </div>
+                    <!-- Pilihan 3 Preset Demo Cepat -->
+                    <div class="mt-6 pt-5 border-t border-zinc-800/80">
+                        <p class="text-[11px] uppercase tracking-wider text-zinc-500 font-semibold mb-2.5">Atau pilih langsung sampel karakter demo:</p>
+                        <div class="grid grid-cols-3 gap-2.5 max-w-md mx-auto">
+                            <button type="button" data-demo="streetwear" class="demo-preset-btn p-2 rounded-xl bg-obsidian-850 hover:bg-obsidian-800 border border-zinc-800 hover:border-indigo-500/50 text-left transition">
+                                <div class="text-xs font-semibold text-zinc-200">Dark Goth</div>
+                                <div class="text-[10px] text-zinc-500">Avatar Streetwear</div>
+                            </button>
+                            <button type="button" data-demo="cyber" class="demo-preset-btn p-2 rounded-xl bg-obsidian-850 hover:bg-obsidian-800 border border-zinc-800 hover:border-fuchsia-500/50 text-left transition">
+                                <div class="text-xs font-semibold text-zinc-200">Cyber Neon</div>
+                                <div class="text-[10px] text-zinc-500">Avatar Futuristic</div>
+                            </button>
+                            <button type="button" data-demo="glam" class="demo-preset-btn p-2 rounded-xl bg-obsidian-850 hover:bg-obsidian-800 border border-zinc-800 hover:border-amber-500/50 text-left transition">
+                                <div class="text-xs font-semibold text-zinc-200">Soft Glam</div>
+                                <div class="text-[10px] text-zinc-500">Avatar Studio</div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BINGKAI PERBANDINGAN INTERAKTIF BEFORE / AFTER (Tampil setelah gambar dimuat) -->
+                <div id="comparison-wrapper" class="hidden relative rounded-xl overflow-hidden shadow-[0_20px_70px_rgba(0,0,0,0.85)] border border-zinc-700/70 bg-obsidian-950">
+                    
+                    <!-- Lapisan Kanan (Bawah): Hasil Render UHD 8K -->
+                    <canvas id="enhanced-canvas" class="block max-w-full max-h-full"></canvas>
+
+                    <!-- Lapisan Kiri (Atas, terpotong clip-path): Gambar Asli IMVU -->
+                    <div id="before-layer" class="absolute inset-0 overflow-hidden" style="clip-path: inset(0 50% 0 0);">
+                        <canvas id="original-canvas" class="block w-full h-full"></canvas>
+                    </div>
+
+                    <!-- Label Sudut BEFORE & AFTER -->
+                    <div class="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-black/70 backdrop-blur-md border border-white/15 text-[10px] font-mono font-semibold tracking-wider text-zinc-300 pointer-events-none">
+                        ASLI (INPUT)
+                    </div>
+                    <div class="absolute top-3 right-3 px-2.5 py-1 rounded-md bg-indigo-950/85 backdrop-blur-md border border-indigo-400/30 text-[10px] font-mono font-semibold tracking-wider text-indigo-200 pointer-events-none flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-ping"></span>
+                        <span id="after-badge-label">UHD 8K ENHANCED</span>
+                    </div>
+
+                    <!-- Garis & Pegangan Split-Slider Interaktif -->
+                    <div id="split-divider" class="absolute top-0 bottom-0 w-0.5 bg-white/90 shadow-[0_0_12px_rgba(255,255,255,0.9)] cursor-ew-resize z-10" style="left: 50%;">
+                        <div class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-obsidian-900/95 border-2 border-white text-white shadow-xl flex items-center justify-center hover:scale-110 transition-transform">
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l-3 3 3 3m8-6l3 3-3 3" />
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- Overlay Animasi Loading saat AI Gemini Memproses -->
+                    <div id="ai-processing-overlay" class="hidden absolute inset-0 bg-obsidian-950/80 backdrop-blur-md z-30 flex flex-col items-center justify-center p-6 text-center">
+                        <div class="ai-scan-bar"></div>
+                        <div class="w-14 h-14 rounded-2xl bg-indigo-600/20 border border-indigo-500/40 flex items-center justify-center mb-4 animate-pulse">
+                            <svg class="w-7 h-7 text-indigo-400 animate-spin" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="font-display font-bold text-base text-white">Merender Karakter IMVU ke 8K UHD...</h3>
+                        <p id="ai-status-text" class="text-xs text-zinc-400 mt-1.5 max-w-xs">
+                            Membangun ulang tekstur kulit subsurface scattering, detail kain, dan pencahayaan volumetrik studio via Gemini AI.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bar Info Bawah Viewport (Metadata & Petunjuk) -->
+            <div class="px-4 py-2 border-t border-zinc-800/70 bg-obsidian-900/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400 shrink-0">
+                <div class="flex items-center gap-3 font-mono">
+                    <span>Sumber: <strong id="footer-src-dim" class="text-zinc-200">Belum ada gambar</strong></span>
+                    <span class="text-zinc-600">|</span>
+                    <span>Target Ekspor: <strong id="footer-dst-dim" class="text-indigo-300">7680 × 4320 px (8K UHD)</strong></span>
+                </div>
+                <div class="hidden sm:block text-zinc-500">
+                    Geser garis pemisah di tengah gambar untuk membandingkan detail Before / After
+                </div>
+            </div>
+        </main>
+
+        <!-- PANEL INSPECTOR KONTROL (KANAN) -->
+        <aside class="w-full lg:w-[390px] xl:w-[420px] bg-obsidian-900 border-t lg:border-t-0 lg:border-l border-zinc-800/80 flex flex-col shrink-0 lg:h-full">
+            
+            <!-- Tab Mode Transformasi (Mode A vs Mode B vs Ekspor) -->
+            <div class="grid grid-cols-3 p-1.5 bg-obsidian-950 border-b border-zinc-800/80 shrink-0 gap-1">
+                <button data-tab="realtime" class="inspector-tab active flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold bg-obsidian-800 text-white shadow-sm border border-zinc-700/60 transition">
+                    <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                    </svg>
+                    <span>UHD Real-Time</span>
+                </button>
+                <button data-tab="ai-render" class="inspector-tab flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition">
+                    <svg class="w-3.5 h-3.5 text-fuchsia-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                    <span>AI 8K Render</span>
+                </button>
+                <button data-tab="export" class="inspector-tab flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition">
+                    <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    <span>Ekspor 8K</span>
+                </button>
+            </div>
+
+            <!-- Konten Scrollable Panel Kanan -->
+            <div class="flex-1 overflow-y-auto p-4 lg:p-5 space-y-5">
+
+                <!-- ========================================================= -->
+                <!-- TAB 1 (MODE A): REAL-TIME CLIENT-SIDE UHD 8K ENHANCER     -->
+                <!-- ========================================================= -->
+                <div id="panel-realtime" class="inspector-panel space-y-5">
+                    
+                    <!-- Preset Color Grading Sinematik IMVU -->
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Preset Color Grading IMVU</label>
+                            <span id="active-grade-label" class="text-[11px] font-mono text-indigo-400">Netral Studio</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button data-grade="none" class="grade-btn active p-2.5 rounded-xl border border-indigo-500/60 bg-indigo-500/10 text-left transition">
+                                <div class="text-xs font-semibold text-white">Netral Studio</div>
+                                <div class="text-[10px] text-zinc-400">Warna asli tajam & jernih</div>
+                            </button>
+                            <button data-grade="dark-streetwear" class="grade-btn p-2.5 rounded-xl border border-zinc-800 bg-obsidian-850 hover:border-zinc-700 text-left transition">
+                                <div class="text-xs font-semibold text-zinc-200">Dark Streetwear</div>
+                                <div class="text-[10px] text-zinc-500">Kontras pekat & grunge</div>
+                            </button>
+                            <button data-grade="cyberpunk-neon" class="grade-btn p-2.5 rounded-xl border border-zinc-800 bg-obsidian-850 hover:border-zinc-700 text-left transition">
+                                <div class="text-xs font-semibold text-zinc-200">Cyberpunk Neon</div>
+                                <div class="text-[10px] text-zinc-500">Aksen magenta & cyan</div>
+                            </button>
+                            <button data-grade="warm-editorial" class="grade-btn p-2.5 rounded-xl border border-zinc-800 bg-obsidian-850 hover:border-zinc-700 text-left transition">
+                                <div class="text-xs font-semibold text-zinc-200">Warm Editorial</div>
+                                <div class="text-[10px] text-zinc-500">Kulit hangat majalah fashion</div>
+                            </button>
+                            <button data-grade="soft-pastel" class="grade-btn col-span-2 p-2.5 rounded-xl border border-zinc-800 bg-obsidian-850 hover:border-zinc-700 text-left transition">
+                                <div class="text-xs font-semibold text-zinc-200">Soft Pastel Dream</div>
+                                <div class="text-[10px] text-zinc-500">Cahaya lembut estetika Y2K / K-Pop IMVU</div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Grup 1: Ketajaman & Detail Mikro (Unsharp Mask + Clarity) -->
+                    <div class="p-3.5 rounded-xl bg-obsidian-850 border border-zinc-800/90 space-y-3.5">
+                        <div class="flex items-center gap-2 text-xs font-semibold text-zinc-200">
+                            <span class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
+                            <span>Ketajaman & Rekonstruksi Detail 8K</span>
+                        </div>
+
+                        <!-- Unsharp Mask / Sharpening -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1.5">
+                                <span class="text-zinc-400">UHD Unsharp Mask (Ketajaman)</span>
+                                <span id="val-sharpness" class="font-mono text-indigo-300">45%</span>
+                            </div>
+                            <input type="range" id="slider-sharpness" min="0" max="100" value="45" class="studio-slider">
+                        </div>
+
+                        <!-- Micro-Detail Clarity -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1.5">
+                                <span class="text-zinc-400">AI Micro-Detail & Tekstur Kain</span>
+                                <span id="val-clarity" class="font-mono text-indigo-300">35%</span>
+                            </div>
+                            <input type="range" id="slider-clarity" min="0" max="100" value="35" class="studio-slider">
+                        </div>
+
+                        <!-- Kontras Dinamis -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1.5">
+                                <span class="text-zinc-400">Kontras Dinamis (HDR Depth)</span>
+                                <span id="val-contrast" class="font-mono text-indigo-300">+15</span>
+                            </div>
+                            <input type="range" id="slider-contrast" min="-40" max="60" value="15" class="studio-slider">
+                        </div>
+                    </div>
+
+                    <!-- Grup 2: Pencahayaan Kulit, Bloom & Atmosfer -->
+                    <div class="p-3.5 rounded-xl bg-obsidian-850 border border-zinc-800/90 space-y-3.5">
+                        <div class="flex items-center gap-2 text-xs font-semibold text-zinc-200">
+                            <span class="w-1.5 h-1.5 rounded-full bg-fuchsia-400"></span>
+                            <span>Pencahayaan Kulit & Atmosfer Studio</span>
+                        </div>
+
+                        <!-- Skin Bloom / Glow -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1.5">
+                                <span class="text-zinc-400">Bloom / Kilau Kulit Halus</span>
+                                <span id="val-bloom" class="font-mono text-fuchsia-300">20%</span>
+                            </div>
+                            <input type="range" id="slider-bloom" min="0" max="100" value="20" class="studio-slider">
+                        </div>
+
+                        <!-- Saturasi Warna -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1.5">
+                                <span class="text-zinc-400">Vibrance & Saturasi</span>
+                                <span id="val-saturation" class="font-mono text-fuchsia-300">+10%</span>
+                            </div>
+                            <input type="range" id="slider-saturation" min="-50" max="60" value="10" class="studio-slider">
+                        </div>
+
+                        <!-- Film Grain -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1.5">
+                                <span class="text-zinc-400">Tekstur Film Grain Organik</span>
+                                <span id="val-grain" class="font-mono text-fuchsia-300">8%</span>
+                            </div>
+                            <input type="range" id="slider-grain" min="0" max="50" value="8" class="studio-slider">
+                        </div>
+
+                        <!-- Vignette -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1.5">
+                                <span class="text-zinc-400">Vignette Fokus Karakter</span>
+                                <span id="val-vignette" class="font-mono text-fuchsia-300">25%</span>
+                            </div>
+                            <input type="range" id="slider-vignette" min="0" max="80" value="25" class="studio-slider">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========================================================= -->
+                <!-- TAB 2 (MODE B): AI GENERATIVE 8K UPSCALE & RESTYLE        -->
+                <!-- ========================================================= -->
+                <div id="panel-ai-render" class="inspector-panel hidden space-y-4">
+                    
+                    <div class="p-3.5 rounded-xl bg-gradient-to-br from-indigo-950/60 via-obsidian-850 to-fuchsia-950/40 border border-indigo-500/30 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-white flex items-center gap-1.5">
+                                <svg class="w-4 h-4 text-fuchsia-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+                                </svg>
+                                Gemini AI 8K Render Engine
+                            </span>
+                            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/30">Gen-3.1 Flash</span>
+                        </div>
+                        <p class="text-[11px] text-zinc-300 leading-relaxed">
+                            Mengubah tangkapan layar 3D IMVU menjadi render fotorealistik ultra-tajam dengan detail kulit realistis, serat kain, dan pencahayaan studio volumetrik.
+                        </p>
+                    </div>
+
+                    <!-- Preset Gaya AI IMVU -->
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-2">Preset Gaya Render AI</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" data-aipreset="cycles" class="ai-preset-btn active p-2.5 rounded-xl border border-fuchsia-500/60 bg-fuchsia-500/10 text-left transition">
+                                <div class="text-xs font-semibold text-white">8K Blender Cycles</div>
+                                <div class="text-[10px] text-zinc-400">Kulit realistis & studio gelap</div>
+                            </button>
+                            <button type="button" data-aipreset="streetwear" class="ai-preset-btn p-2.5 rounded-xl border border-zinc-800 bg-obsidian-850 hover:border-zinc-700 text-left transition">
+                                <div class="text-xs font-semibold text-zinc-200">Dark Grunge 8K</div>
+                                <div class="text-[10px] text-zinc-500">Outfit streetwear & rim light</div>
+                            </button>
+                            <button type="button" data-aipreset="cyber" class="ai-preset-btn p-2.5 rounded-xl border border-zinc-800 bg-obsidian-850 hover:border-zinc-700 text-left transition">
+                                <div class="text-xs font-semibold text-zinc-200">Cyber Neon Tokyo</div>
+                                <div class="text-[10px] text-zinc-500">Refleksi neon & bokeh malam</div>
+                            </button>
+                            <button type="button" data-aipreset="editorial" class="ai-preset-btn p-2.5 rounded-xl border border-zinc-800 bg-obsidian-850 hover:border-zinc-700 text-left transition">
+                                <div class="text-xs font-semibold text-zinc-200">Vogue Portrait 8K</div>
+                                <div class="text-[10px] text-zinc-500">Beauty dish & pori kulit halus</div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Kustomisasi Prompt AI -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="text-xs font-medium text-zinc-300">Prompt Instruksi Render AI</label>
+                            <span class="text-[10px] text-zinc-500">Dapat diedit bebas</span>
+                        </div>
+                        <textarea id="ai-prompt-input" rows="4" class="w-full bg-obsidian-850 border border-zinc-700/80 rounded-xl p-3 text-xs text-zinc-100 leading-relaxed focus:outline-none focus:border-fuchsia-500 resize-none">Ultra-realistic 8K Blender Cycles render of this IMVU 3D avatar, preserve exact pose, face identity, hairstyle, and outfit, upgrade to hyper-detailed subsurface scattering skin, realistic individual hair strands, intricate fabric textures, volumetric studio rim lighting, dark grunge streetwear aesthetic, razor sharp focus, 8K UHD masterpiece.</textarea>
+                    </div>
+
+                    <!-- Tombol Jalankan Render AI -->
+                    <button id="btn-run-ai-render" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-fuchsia-600 hover:from-indigo-500 hover:to-fuchsia-500 text-white text-xs font-bold shadow-lg shadow-fuchsia-600/25 flex items-center justify-center gap-2 transition active:scale-98">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                        <span>Generate Render AI UHD 8K Sekarang</span>
+                    </button>
+
+                    <p class="text-[11px] text-zinc-500 leading-relaxed">
+                        *Tips: Setelah hasil AI selesai dirender, Anda tetap dapat berpindah ke tab <strong class="text-zinc-300">UHD Real-Time</strong> untuk menyempurnakan ketajaman & color grading sebelum mengunduh 8K.
+                    </p>
+                </div>
+
+                <!-- ========================================================= -->
+                <!-- TAB 3: PENGATURAN RESOLUSI EKSPOR 8K UHD                  -->
+                <!-- ========================================================= -->
+                <div id="panel-export" class="inspector-panel hidden space-y-5">
+                    
+                    <!-- Ringkasan Metadata Input vs Output -->
+                    <div class="p-4 rounded-xl bg-obsidian-850 border border-zinc-800 space-y-3">
+                        <div class="text-xs font-semibold text-zinc-200">Informasi Resolusi Render</div>
+                        <div class="grid grid-cols-2 gap-3 text-xs">
+                            <div class="p-2.5 rounded-lg bg-obsidian-900 border border-zinc-800/80">
+                                <div class="text-[10px] text-zinc-500 uppercase">Resolusi Asli</div>
+                                <div id="export-card-in" class="font-mono font-semibold text-zinc-200 mt-0.5">-- × -- px</div>
+                            </div>
+                            <div class="p-2.5 rounded-lg bg-indigo-950/30 border border-indigo-500/30">
+                                <div class="text-[10px] text-indigo-300 uppercase">Target Ekspor</div>
+                                <div id="export-card-out" class="font-mono font-bold text-white mt-0.5">7680 × 4320 px</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pilihan Skala Resolusi Upscale -->
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-2">Pilih Resolusi Output</label>
+                        <div class="space-y-2">
+                            <button type="button" data-scale="8k" class="scale-btn active w-full p-3 rounded-xl border border-indigo-500/60 bg-indigo-500/10 flex items-center justify-between text-left transition">
+                                <div>
+                                    <div class="text-xs font-bold text-white">8K Ultra HD (7680px Sisi Panjang)</div>
+                                    <div class="text-[11px] text-zinc-400">Kualitas maksimal untuk wallpaper, poster & feed HD</div>
+                                </div>
+                                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">8K UHD</span>
+                            </button>
+
+                            <button type="button" data-scale="4x" class="scale-btn w-full p-3 rounded-xl border border-zinc-800 bg-obsidian-850 hover:border-zinc-700 flex items-center justify-between text-left transition">
+                                <div>
+                                    <div class="text-xs font-semibold text-zinc-200">4K UHD (4× Upscale Lanczos/Bicubic)</div>
+                                    <div class="text-[11px] text-zinc-500">Seimbang antara ketajaman tinggi & ukuran file</div>
+                                </div>
+                                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-800 text-zinc-300">4×</span>
+                            </button>
+
+                            <button type="button" data-scale="2x" class="scale-btn w-full p-3 rounded-xl border border-zinc-800 bg-obsidian-850 hover:border-zinc-700 flex items-center justify-between text-left transition">
+                                <div>
+                                    <div class="text-xs font-semibold text-zinc-200">2K QHD (2× Upscale Cepat)</div>
+                                    <div class="text-[11px] text-zinc-500">Ideal untuk berbagi cepat di media sosial</div>
+                                </div>
+                                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-800 text-zinc-300">2×</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Format File -->
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-2">Format File Ekspor</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" data-format="png" class="format-btn active py-2.5 px-3 rounded-xl border border-indigo-500/60 bg-indigo-500/10 text-xs font-semibold text-white">
+                                PNG (Lossless Tanpa Kompresi)
+                            </button>
+                            <button type="button" data-format="jpeg" class="format-btn py-2.5 px-3 rounded-xl border border-zinc-800 bg-obsidian-850 hover:border-zinc-700 text-xs font-medium text-zinc-300">
+                                JPG (Kualitas 98%)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Unduh Utama -->
+                    <button id="btn-panel-download" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-xs font-bold shadow-xl shadow-indigo-600/25 flex items-center justify-center gap-2 transition active:scale-98">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        <span>Unduh Hasil Render UHD 8K</span>
+                    </button>
+                </div>
+
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * IMVU 8K UHD STUDIO — CORE ENGINE (CLIENT-SIDE PIXEL DSP & GEMINI AI)
+         * ============================================================================
+         */
+
+        const apiKey = ""; // Disediakan otomatis oleh environment runtime saat memanggil Gemini API
+
+        // State Utama Workstation
+        const state = {
+            hasImage: false,
+            originalImage: null,       // HTMLImageElement asli
+            workingSourceImage: null,  // Sumber aktif untuk Mode A (bisa foto asli atau hasil AI Mode B)
+            isAiEnhanced: false,
+            origWidth: 0,
+            origHeight: 0,
+            splitPercent: 50,
+            isDraggingSplit: false,
+            exportScale: '8k',         // '8k', '4x', '2x'
+            exportFormat: 'png',       // 'png', 'jpeg'
+            params: {
+                grade: 'none',         // 'none', 'dark-streetwear', 'cyberpunk-neon', 'warm-editorial', 'soft-pastel'
+                sharpness: 45,         // 0 - 100 (Unsharp Mask)
+                clarity: 35,           // 0 - 100 (Micro-detail local contrast)
+                contrast: 15,          // -40 - 60
+                bloom: 20,             // 0 - 100 (Skin & lighting bloom)
+                saturation: 10,        // -50 - 60
+                grain: 8,              // 0 - 50
+                vignette: 25           // 0 - 80
+            }
+        };
+
+        // Preset Prompt AI Gemini
+        const AI_PRESETS = {
+            cycles: "Ultra-realistic 8K Blender Cycles render of this IMVU 3D avatar, preserve exact pose, face identity, hairstyle, and outfit, upgrade to hyper-detailed subsurface scattering skin, realistic individual hair strands, intricate fabric textures, volumetric studio rim lighting, dark obsidian studio background, razor sharp focus, 8K UHD masterpiece.",
+            streetwear: "Transform this IMVU 3D avatar into an ultra-sharp 8K dark grunge streetwear editorial render, keep exact character face, pose and clothing design, photorealistic heavy cotton and leather fabric weave, dramatic moody rim lighting, cinematic contrast, subsurface scattering skin, Unreal Engine 5 Lumen quality, 8K UHD.",
+            cyber: "Re-render this IMVU 3D avatar in 8K UHD cyberpunk neon aesthetic, keep exact character identity, face and pose, detailed futuristic fabric textures, glowing magenta and cyan rim lights reflecting on realistic skin and glossy accessories, shallow depth of field neon bokeh background, Octane Render 8K.",
+            editorial: "High-fashion Vogue magazine 8K UHD studio portrait of this IMVU 3D avatar, keep exact facial features, hair, and outfit, soft beauty-dish studio lighting, natural warm skin tones with subtle pores and highlights, ultra-sharp eyelashes and eyes, crisp fabric details, 8K medium format photography."
+        };
+
+        // ============================================================================
+        // GENERATOR AVATAR DEMO IMVU (AGAR BISA LANGSUNG DICOBA TANPA UPLOAD)
+        // ============================================================================
+
+        function createDemoAvatarDataUrl(theme = 'streetwear') {
+            const c = document.createElement('canvas');
+            c.width = 960;
+            c.height = 540; // Rasio 16:9 agar pas saat di-upscale ke 7680x4320 (8K UHD)
+            const ctx = c.getContext('2d');
+
+            // Palet warna sesuai tema demo IMVU
+            const themes = {
+                streetwear: {
+                    bg1: '#14131c', bg2: '#232033', accent: '#6366f1', rim: '#818cf8',
+                    skin: '#d9a79c', skinShadow: '#b07b70', hair: '#18181f', outfit: '#1f1f29',
+                    eyes: '#60a5fa', label: 'IMVU_AVATAR_GOTH_01.PNG'
+                },
+                cyber: {
+                    bg1: '#0d091a', bg2: '#1f1035', accent: '#ec4899', rim: '#22d3ee',
+                    skin: '#e0b1a4', skinShadow: '#b58074', hair: '#2e1065', outfit: '#171726',
+                    eyes: '#f472b6', label: 'IMVU_CYBER_NEON_02.PNG'
+                },
+                glam: {
+                    bg1: '#241b1e', bg2: '#3b2b30', accent: '#f59e0b', rim: '#fcd34d',
+                    skin: '#e6b8a8', skinShadow: '#bf8b7a', hair: '#3f2821', outfit: '#2b2126',
+                    eyes: '#34d399', label: 'IMVU_SOFT_GLAM_03.PNG'
+                }
+            };
+            const t = themes[theme] || themes.streetwear;
+
+            // 1. Latar Ruangan 3D IMVU (Agak lembut/low-res khas tangkapan layar game)
+            const bgGrad = ctx.createLinearGradient(0, 0, c.width, c.height);
+            bgGrad.addColorStop(0, t.bg1);
+            bgGrad.addColorStop(1, t.bg2);
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, c.width, c.height);
+
+            // Cahaya panggung belakang
+            const spotlight = ctx.createRadialGradient(480, 240, 20, 480, 240, 340);
+            spotlight.addColorStop(0, t.accent + '44');
+            spotlight.addColorStop(1, 'transparent');
+            ctx.fillStyle = spotlight;
+            ctx.fillRect(0, 0, c.width, c.height);
+
+            // Grid lantai perspektif 3D
+            ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+            ctx.lineWidth = 1.5;
+            for (let i = -6; i <= 6; i++) {
+                ctx.beginPath();
+                ctx.moveTo(480 + i * 45, 380);
+                ctx.lineTo(480 + i * 160, 540);
+                ctx.stroke();
+            }
+
+            // 2. Siluet Rambut Belakang Karakter
+            ctx.fillStyle = t.hair;
+            ctx.beginPath();
+            ctx.ellipse(480, 245, 118, 155, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 3. Bahu & Jaket Streetwear
+            ctx.fillStyle = t.outfit;
+            ctx.beginPath();
+            ctx.moveTo(310, 540);
+            ctx.quadraticCurveTo(335, 380, 425, 365);
+            ctx.lineTo(535, 365);
+            ctx.quadraticCurveTo(625, 380, 650, 540);
+            ctx.closePath();
+            ctx.fill();
+
+            // Kerah & Aksen Neon pada Jaket
+            ctx.strokeStyle = t.rim;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(425, 368);
+            ctx.lineTo(480, 445);
+            ctx.lineTo(535, 368);
+            ctx.stroke();
+
+            // 4. Leher & Wajah Khas Avatar IMVU
+            ctx.fillStyle = t.skinShadow;
+            ctx.fillRect(454, 305, 52, 70);
+
+            // Bentuk wajah oval
+            const faceGrad = ctx.createLinearGradient(410, 160, 550, 330);
+            faceGrad.addColorStop(0, t.skin);
+            faceGrad.addColorStop(1, t.skinShadow);
+            ctx.fillStyle = faceGrad;
+            ctx.beginPath();
+            ctx.moveTo(412, 210);
+            ctx.quadraticCurveTo(410, 315, 480, 332);
+            ctx.quadraticCurveTo(550, 315, 548, 210);
+            ctx.quadraticCurveTo(548, 145, 480, 145);
+            ctx.quadraticCurveTo(412, 145, 412, 210);
+            ctx.fill();
+
+            // Highlight hidung & pipi
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+            ctx.beginPath();
+            ctx.ellipse(480, 255, 7, 22, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 5. Mata Ekspresif IMVU
+            const drawEye = (cx) => {
+                // Putih mata
+                ctx.fillStyle = '#f8fafc';
+                ctx.beginPath();
+                ctx.ellipse(cx, 232, 22, 12, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Iris mata
+                ctx.fillStyle = t.eyes;
+                ctx.beginPath();
+                ctx.arc(cx, 232, 10, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Pupil & Kilau mata
+                ctx.fillStyle = '#09090b';
+                ctx.beginPath();
+                ctx.arc(cx, 232, 5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(cx - 3, 229, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Eyeliner & Bulu mata tebal
+                ctx.strokeStyle = '#09090b';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(cx - 25, 231);
+                ctx.quadraticCurveTo(cx, 216, cx + 26, 229);
+                ctx.stroke();
+            };
+            drawEye(444);
+            drawEye(516);
+
+            // Alis
+            ctx.strokeStyle = '#18181b';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(422, 212); ctx.quadraticCurveTo(444, 204, 464, 211);
+            ctx.moveTo(496, 211); ctx.quadraticCurveTo(516, 204, 538, 212);
+            ctx.stroke();
+
+            // Bibir
+            ctx.fillStyle = '#b86b6b';
+            ctx.beginPath();
+            ctx.ellipse(480, 294, 18, 7, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 6. Poni Rambut Depan & Rim Light
+            ctx.fillStyle = t.hair;
+            ctx.beginPath();
+            ctx.moveTo(395, 220);
+            ctx.quadraticCurveTo(405, 125, 480, 128);
+            ctx.quadraticCurveTo(555, 125, 565, 220);
+            ctx.quadraticCurveTo(525, 175, 480, 195);
+            ctx.quadraticCurveTo(435, 175, 395, 220);
+            ctx.fill();
+
+            // Rim light di tepi rambut
+            ctx.strokeStyle = t.rim;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(480, 210, 86, Math.PI * 1.15, Math.PI * 1.85);
+            ctx.stroke();
+
+            // Simulasikan sedikit softness/kompresi khas screenshot client IMVU standar
+            const softCanvas = document.createElement('canvas');
+            softCanvas.width = 640;
+            softCanvas.height = 360;
+            const sCtx = softCanvas.getContext('2d');
+            sCtx.drawImage(c, 0, 0, 640, 360);
+
+            return softCanvas.toDataURL('image/png');
+        }
+
+        // ============================================================================
+        // PEMUATAN GAMBAR & PENGATURAN DIMENSI VIEWPORT
+        // ============================================================================
+
+        function loadImageFromSrc(src, customLabel = null) {
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => {
+                state.hasImage = true;
+                state.originalImage = img;
+                state.workingSourceImage = img;
+                state.isAiEnhanced = false;
+                state.origWidth = img.naturalWidth;
+                state.origHeight = img.naturalHeight;
+
+                // Tampilkan area perbandingan, sembunyikan dropzone
+                document.getElementById('upload-dropzone').classList.add('hidden');
+                document.getElementById('comparison-wrapper').classList.remove('hidden');
+
+                updateResolutionMetadata();
+                fitCanvasesToViewport();
+                drawOriginalCanvas();
+                applyRealtimeEnhancement();
+
+                if (customLabel) {
+                    showToast(`Dimuat: ${customLabel} (${state.origWidth}×${state.origHeight})`, 'success');
+                }
+            };
+            img.onerror = () => {
+                showToast('Gagal memuat gambar. Pastikan format file valid (PNG/JPG/WEBP).', 'error');
+            };
+            img.src = src;
+        }
+
+        function handleFileUpload(file) {
+            if (!file) return;
+            if (!file.type.startsWith('image/')) {
+                showToast('Format tidak didukung. Unggah file gambar PNG, JPG, atau WEBP.', 'error');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                loadImageFromSrc(e.target.result, file.name);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Hitung ukuran pas di layar sambil menjaga rasio aspek asli gambar
+        function fitCanvasesToViewport() {
+            if (!state.hasImage) return;
+
+            const stage = document.getElementById('viewport-stage');
+            const maxW = Math.max(280, stage.clientWidth - 40);
+            const maxH = Math.max(240, stage.clientHeight - 40);
+
+            const aspect = state.origWidth / state.origHeight;
+            let displayW = maxW;
+            let displayH = displayW / aspect;
+
+            if (displayH > maxH) {
+                displayH = maxH;
+                displayW = displayH * aspect;
+            }
+
+            displayW = Math.round(displayW);
+            displayH = Math.round(displayH);
+
+            const origCanvas = document.getElementById('original-canvas');
+            const enhCanvas = document.getElementById('enhanced-canvas');
+            const wrapper = document.getElementById('comparison-wrapper');
+
+            wrapper.style.width = `${displayW}px`;
+            wrapper.style.height = `${displayH}px`;
+
+            origCanvas.width = displayW;
+            origCanvas.height = displayH;
+            enhCanvas.width = displayW;
+            enhCanvas.height = displayH;
+        }
+
+        function drawOriginalCanvas() {
+            if (!state.hasImage) return;
+            const origCanvas = document.getElementById('original-canvas');
+            const ctx = origCanvas.getContext('2d');
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'medium';
+            ctx.clearRect(0, 0, origCanvas.width, origCanvas.height);
+            ctx.drawImage(state.originalImage, 0, 0, origCanvas.width, origCanvas.height);
+        }
+
+        // Hitung & perbarui lencana resolusi Input vs Output 8K UHD
+        function getTargetDimensions() {
+            if (!state.hasImage) return { w: 7680, h: 4320, label: '8K UHD' };
+            const aspect = state.origWidth / state.origHeight;
+
+            if (state.exportScale === '8k') {
+                if (aspect >= 1) {
+                    return { w: 7680, h: Math.round(7680 / aspect), label: '8K UHD' };
+                } else {
+                    return { w: Math.round(7680 * aspect), h: 7680, label: '8K UHD' };
+                }
+            } else if (state.exportScale === '4x') {
+                return { w: state.origWidth * 4, h: state.origHeight * 4, label: '4× UHD' };
+            } else {
+                return { w: state.origWidth * 2, h: state.origHeight * 2, label: '2× QHD' };
+            }
+        }
+
+        function updateResolutionMetadata() {
+            const target = getTargetDimensions();
+            const inText = state.hasImage ? `${state.origWidth}×${state.origHeight}` : '--×--';
+            const outText = `${target.w}×${target.h} (${target.label})`;
+
+            document.getElementById('meta-input-res').textContent = inText;
+            document.getElementById('meta-output-res').textContent = outText;
+            document.getElementById('footer-src-dim').textContent = state.hasImage ? `${inText} px` : 'Belum ada gambar';
+            document.getElementById('footer-dst-dim').textContent = `${target.w} × ${target.h} px (${target.label})`;
+            document.getElementById('export-card-in').textContent = state.hasImage ? `${inText} px` : '-- × -- px';
+            document.getElementById('export-card-out').textContent = `${target.w} × ${target.h} px`;
+        }
+
+        // ============================================================================
+        // MODE A: REAL-TIME CLIENT-SIDE UHD 8K PIXEL ENHANCER ENGINE
+        // ============================================================================
+
+        function applyRealtimeEnhancement(targetCanvas = null) {
+            if (!state.hasImage) return;
+
+            const canvas = targetCanvas || document.getElementById('enhanced-canvas');
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+
+            // 1. Gambar sumber dengan interpolasi kualitas tinggi
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.clearRect(0, 0, w, h);
+            ctx.drawImage(state.workingSourceImage, 0, 0, w, h);
+
+            // 2. Efek Bloom / Kilau Kulit Halus (Screen blend dari lapisan blur lembut)
+            if (state.params.bloom > 0) {
+                const bloomCanvas = document.createElement('canvas');
+                bloomCanvas.width = w;
+                bloomCanvas.height = h;
+                const bCtx = bloomCanvas.getContext('2d');
+                bCtx.filter = `blur(${Math.max(4, Math.round(w * 0.014))}px) brightness(115%)`;
+                bCtx.drawImage(state.workingSourceImage, 0, 0, w, h);
+
+                ctx.save();
+                ctx.globalCompositeOperation = 'screen';
+                ctx.globalAlpha = (state.params.bloom / 100) * 0.42;
+                ctx.drawImage(bloomCanvas, 0, 0, w, h);
+                ctx.restore();
+            }
+
+            // 3. Manipulasi Piksel Tingkat Lanjut: Unsharp Mask + Clarity + Color Grading + Grain
+            const imgData = ctx.getImageData(0, 0, w, h);
+            const data = imgData.data;
+            const origCopy = new Uint8ClampedArray(data); // Salinan untuk konvolusi ketajaman
+
+            const sharpAmount = (state.params.sharpness / 100) * 1.45;
+            const clarityAmount = (state.params.clarity / 100) * 0.65;
+            const contrastFactor = (259 * (state.params.contrast + 255)) / (255 * (259 - state.params.contrast));
+            const satMult = 1 + (state.params.saturation / 100);
+            const grainAmount = (state.params.grain / 100) * 38;
+            const grade = state.params.grade;
+
+            // Loop piksel dengan konvolusi kernel 3x3 & 5x5 ringan untuk tepi mikro
+            for (let y = 0; y < h; y++) {
+                const yUp = Math.max(0, y - 1) * w;
+                const yMid = y * w;
+                const yDn = Math.min(h - 1, y + 1) * w;
+
+                // Radius lebih lebar untuk local contrast (clarity)
+                const yUp2 = Math.max(0, y - 3) * w;
+                const yDn2 = Math.min(h - 1, y + 3) * w;
+
+                for (let x = 0; x < w; x++) {
+                    const idx = (yMid + x) * 4;
+                    const xL = Math.max(0, x - 1);
+                    const xR = Math.min(w - 1, x + 1);
+                    const xL2 = Math.max(0, x - 3);
+                    const xR2 = Math.min(w - 1, x + 3);
+
+                    let r = origCopy[idx];
+                    let g = origCopy[idx + 1];
+                    let b = origCopy[idx + 2];
+
+                    // A. Unsharp Mask (Ketajaman Tepi UHD)
+                    if (sharpAmount > 0.01) {
+                        const iTop = (yUp + x) * 4;
+                        const iBot = (yDn + x) * 4;
+                        const iLeft = (yMid + xL) * 4;
+                        const iRight = (yMid + xR) * 4;
+
+                        const blurR = (origCopy[iTop] + origCopy[iBot] + origCopy[iLeft] + origCopy[iRight]) * 0.25;
+                        const blurG = (origCopy[iTop + 1] + origCopy[iBot + 1] + origCopy[iLeft + 1] + origCopy[iRight + 1]) * 0.25;
+                        const blurB = (origCopy[iTop + 2] + origCopy[iBot + 2] + origCopy[iLeft + 2] + origCopy[iRight + 2]) * 0.25;
+
+                        r += (r - blurR) * sharpAmount;
+                        g += (g - blurG) * sharpAmount;
+                        b += (b - blurB) * sharpAmount;
+                    }
+
+                    // B. Micro-Detail Clarity (Kontras lokal radius menengah)
+                    if (clarityAmount > 0.01) {
+                        const cTop = (yUp2 + x) * 4;
+                        const cBot = (yDn2 + x) * 4;
+                        const cLeft = (yMid + xL2) * 4;
+                        const cRight = (yMid + xR2) * 4;
+
+                        const wideR = (origCopy[cTop] + origCopy[cBot] + origCopy[cLeft] + origCopy[cRight]) * 0.25;
+                        const wideG = (origCopy[cTop + 1] + origCopy[cBot + 1] + origCopy[cLeft + 1] + origCopy[cRight + 1]) * 0.25;
+                        const wideB = (origCopy[cTop + 2] + origCopy[cBot + 2] + origCopy[cLeft + 2] + origCopy[cRight + 2]) * 0.25;
+
+                        r += (r - wideR) * clarityAmount;
+                        g += (g - wideG) * clarityAmount;
+                        b += (b - wideB) * clarityAmount;
+                    }
+
+                    // C. Kontras Dinamis HDR
+                    r = contrastFactor * (r - 128) + 128;
+                    g = contrastFactor * (g - 128) + 128;
+                    b = contrastFactor * (b - 128) + 128;
+
+                    // D. Vibrance / Saturasi
+                    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                    r = lum + (r - lum) * satMult;
+                    g = lum + (g - lum) * satMult;
+                    b = lum + (b - lum) * satMult;
+
+                    // E. Preset Color Grading Sinematik IMVU
+                    if (grade === 'dark-streetwear') {
+                        // Shadow pekat kebiruan, midtone sejuk, kontras tinggi
+                        r = r * 0.94 - 4;
+                        g = g * 0.96 - 2;
+                        b = b * 1.05 + 4;
+                    } else if (grade === 'cyberpunk-neon') {
+                        // Highlight magenta/pink, shadow cyan elektrik
+                        const normLum = Math.max(0, Math.min(1, lum / 255));
+                        r += normLum * 26 - (1 - normLum) * 10;
+                        g += (1 - normLum) * 14 - 6;
+                        b += 24;
+                    } else if (grade === 'warm-editorial') {
+                        // Nada emas hangat ala majalah fashion
+                        r = r * 1.07 + 6;
+                        g = g * 1.02 + 2;
+                        b = b * 0.90 - 4;
+                    } else if (grade === 'soft-pastel') {
+                        // Angkat shadow lembut & pastel pink/lavender
+                        r = r * 0.95 + 16;
+                        g = g * 0.94 + 13;
+                        b = b * 0.98 + 19;
+                    }
+
+                    // F. Film Grain Organik
+                    if (grainAmount > 0.2) {
+                        const noise = (Math.random() - 0.5) * grainAmount;
+                        r += noise;
+                        g += noise;
+                        b += noise;
+                    }
+
+                    data[idx] = r;
+                    data[idx + 1] = g;
+                    data[idx + 2] = b;
+                }
+            }
+
+            ctx.putImageData(imgData, 0, 0);
+
+            // 4. Vignette Fokus Karakter
+            if (state.params.vignette > 0) {
+                const vigAlpha = (state.params.vignette / 100) * 0.78;
+                const rad = ctx.createRadialGradient(w / 2, h / 2, w * 0.26, w / 2, h / 2, Math.max(w, h) * 0.72);
+                rad.addColorStop(0, 'rgba(0,0,0,0)');
+                rad.addColorStop(1, `rgba(5,5,8,${vigAlpha})`);
+                ctx.fillStyle = rad;
+                ctx.fillRect(0, 0, w, h);
+            }
+        }
+
+        // ============================================================================
+        // MODE B: AI GENERATIVE 8K UPSCALE & RESTYLE (GEMINI API)
+        // ============================================================================
+
+        async function runGeminiAiRender() {
+            if (!state.hasImage) {
+                showToast('Unggah foto atau muat avatar demo terlebih dahulu.', 'error');
+                return;
+            }
+
+            const overlay = document.getElementById('ai-processing-overlay');
+            const btnRun = document.getElementById('btn-run-ai-render');
+            const userPrompt = document.getElementById('ai-prompt-input').value.trim();
+
+            if (!userPrompt) {
+                showToast('Masukkan deskripsi prompt render terlebih dahulu.', 'error');
+                return;
+            }
+
+            overlay.classList.remove('hidden');
+            btnRun.disabled = true;
+            btnRun.classList.add('opacity-60', 'cursor-not-allowed');
+
+            try {
+                // Konversi gambar asli ke base64 (maksimal sisi 1024px agar payload cepat & stabil)
+                const prepCanvas = document.createElement('canvas');
+                const maxDim = 1024;
+                let pw = state.origWidth;
+                let ph = state.origHeight;
+                if (pw > maxDim || ph > maxDim) {
+                    const ratio = Math.min(maxDim / pw, maxDim / ph);
+                    pw = Math.round(pw * ratio);
+                    ph = Math.round(ph * ratio);
+                }
+                prepCanvas.width = pw;
+                prepCanvas.height = ph;
+                const pCtx = prepCanvas.getContext('2d');
+                pCtx.drawImage(state.originalImage, 0, 0, pw, ph);
+
+                const dataUrl = prepCanvas.toDataURL('image/png');
+                const base64Data = dataUrl.split(',')[1];
+
+                const payload = {
+                    contents: [{
+                        role: "user",
+                        parts: [
+                            { text: userPrompt },
+                            {
+                                inlineData: {
+                                    mimeType: "image/png",
+                                    data: base64Data
+                                }
+                            }
+                        ]
+                    }],
+                    generationConfig: {
+                        responseModalities: ['TEXT', 'IMAGE']
+                    }
+                };
+
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`;
+
+                // Fetch dengan Exponential Backoff (1s, 2s, 4s)
+                let response = null;
+                let delay = 1000;
+                for (let attempt = 0; attempt < 3; attempt++) {
+                    response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (response.ok) break;
+                    if (attempt < 2) {
+                        await new Promise(res => setTimeout(res, delay));
+                        delay *= 2;
+                    }
+                }
+
+                if (!response || !response.ok) {
+                    throw new Error('Layanan AI sedang sibuk atau tidak dapat dijangkau.');
+                }
+
+                const result = await response.json();
+                const imagePart = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+
+                if (!imagePart || !imagePart.inlineData?.data) {
+                    throw new Error('Model tidak mengembalikan gambar. Coba ubah sedikit kalimat prompt Anda.');
+                }
+
+                const aiImageUrl = `data:${imagePart.inlineData.mimeType || 'image/png'};base64,${imagePart.inlineData.data}`;
+
+                // Muat hasil render AI sebagai sumber kerja aktif agar bisa digabungkan dengan filter UHD Real-Time
+                const aiImg = new Image();
+                aiImg.onload = () => {
+                    state.workingSourceImage = aiImg;
+                    state.isAiEnhanced = true;
+
+                    // Sesuaikan ketajaman ringan agar hasil AI tidak over-sharpened
+                    state.params.sharpness = 20;
+                    state.params.clarity = 15;
+                    syncSlidersFromState();
+
+                    applyRealtimeEnhancement();
+                    document.getElementById('viewport-mode-label').textContent = 'Mode B: Gemini AI 8K Render Aktif';
+                    document.getElementById('after-badge-label').textContent = 'AI 8K RENDERED';
+                    showToast('Render AI 8K UHD berhasil dibuat! Geser slider untuk membandingkan.', 'success');
+                };
+                aiImg.src = aiImageUrl;
+
+            } catch (err) {
+                showToast(err.message || 'Terjadi kesalahan saat merender dengan Gemini AI.', 'error');
+            } finally {
+                overlay.classList.add('hidden');
+                btnRun.disabled = false;
+                btnRun.classList.remove('opacity-60', 'cursor-not-allowed');
+            }
+        }
+
+        // ============================================================================
+        // EKSPOR & UNDUH RESOLUSI TINGGI (HINGGA 7680×4320 8K UHD)
+        // ============================================================================
+
+        function exportHighResImage() {
+            if (!state.hasImage) {
+                showToast('Unggah gambar atau pilih avatar demo terlebih dahulu.', 'error');
+                return;
+            }
+
+            const target = getTargetDimensions();
+            showToast(`Merender ekspor ${target.w}×${target.h} (${target.label})...`, 'info');
+
+            // Beri jeda 60ms agar toast sempat muncul sebelum proses kanvas resolusi tinggi
+            setTimeout(() => {
+                try {
+                    // Tahap 1: Proses filter piksel pada resolusi kerja optimal (maks 2560px) demi performa cepat & presisi kernel
+                    const procCanvas = document.createElement('canvas');
+                    const maxProc = 2560;
+                    const aspect = target.w / target.h;
+                    procCanvas.width = Math.min(target.w, maxProc);
+                    procCanvas.height = Math.round(procCanvas.width / aspect);
+
+                    applyRealtimeEnhancement(procCanvas);
+
+                    // Tahap 2: Upscale presisi ke resolusi penuh target (misal 7680×4320 8K UHD)
+                    const outCanvas = document.createElement('canvas');
+                    outCanvas.width = target.w;
+                    outCanvas.height = target.h;
+                    const outCtx = outCanvas.getContext('2d');
+                    outCtx.imageSmoothingEnabled = true;
+                    outCtx.imageSmoothingQuality = 'high';
+                    outCtx.drawImage(procCanvas, 0, 0, target.w, target.h);
+
+                    const mime = state.exportFormat === 'jpeg' ? 'image/jpeg' : 'image/png';
+                    const ext = state.exportFormat === 'jpeg' ? 'jpg' : 'png';
+                    const quality = state.exportFormat === 'jpeg' ? 0.98 : 1.0;
+
+                    outCanvas.toBlob((blob) => {
+                        if (!blob) {
+                            showToast('Gagal mengekspor gambar 8K.', 'error');
+                            return;
+                        }
+                        const url = URL.createObjectURL(blob);
+                        const link = document.createElement('a');
+                        link.download = `IMVU-Studio-${target.label.replace(/\s+/g, '')}-${target.w}x${target.h}.${ext}`;
+                        link.href = url;
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+                        showToast(`Berhasil mengunduh ${target.w}×${target.h} (${ext.toUpperCase()})!`, 'success');
+                    }, mime, quality);
+
+                } catch (e) {
+                    showToast('Memori perangkat terbatas untuk 8K. Coba pilih skala 4× UHD.', 'error');
+                }
+            }, 60);
+        }
+
+        // ============================================================================
+        // INTERAKSI SPLIT-SLIDER BEFORE / AFTER (MOUSE & TOUCH)
+        // ============================================================================
+
+        function updateSplitPosition(clientX) {
+            const wrapper = document.getElementById('comparison-wrapper');
+            const rect = wrapper.getBoundingClientRect();
+            if (rect.width <= 0) return;
+
+            let pct = ((clientX - rect.left) / rect.width) * 100;
+            pct = Math.max(0, Math.min(100, pct));
+            state.splitPercent = pct;
+
+            document.getElementById('before-layer').style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+            document.getElementById('split-divider').style.left = `${pct}%`;
+        }
+
+        function setSplitPercent(pct) {
+            state.splitPercent = pct;
+            document.getElementById('before-layer').style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+            document.getElementById('split-divider').style.left = `${pct}%`;
+        }
+
+        // ============================================================================
+        // UTILITAS UI, TAB, SLIDER & TOAST
+        // ============================================================================
+
+        function syncSlidersFromState() {
+            document.getElementById('slider-sharpness').value = state.params.sharpness;
+            document.getElementById('val-sharpness').textContent = `${state.params.sharpness}%`;
+
+            document.getElementById('slider-clarity').value = state.params.clarity;
+            document.getElementById('val-clarity').textContent = `${state.params.clarity}%`;
+
+            document.getElementById('slider-contrast').value = state.params.contrast;
+            document.getElementById('val-contrast').textContent = state.params.contrast > 0 ? `+${state.params.contrast}` : `${state.params.contrast}`;
+
+            document.getElementById('slider-bloom').value = state.params.bloom;
+            document.getElementById('val-bloom').textContent = `${state.params.bloom}%`;
+
+            document.getElementById('slider-saturation').value = state.params.saturation;
+            document.getElementById('val-saturation').textContent = state.params.saturation > 0 ? `+${state.params.saturation}%` : `${state.params.saturation}%`;
+
+            document.getElementById('slider-grain').value = state.params.grain;
+            document.getElementById('val-grain').textContent = `${state.params.grain}%`;
+
+            document.getElementById('slider-vignette').value = state.params.vignette;
+            document.getElementById('val-vignette').textContent = `${state.params.vignette}%`;
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            let dotColor = 'bg-emerald-400';
+            let borderColor = 'border-emerald-500/40';
+            if (type === 'error') {
+                dotColor = 'bg-rose-400';
+                borderColor = 'border-rose-500/40';
+            } else if (type === 'info') {
+                dotColor = 'bg-indigo-400';
+                borderColor = 'border-indigo-500/40';
+            }
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-obsidian-900/95 backdrop-blur-md border ${borderColor} text-zinc-100 shadow-2xl text-xs font-medium transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `
+                <span class="w-2 h-2 rounded-full ${dotColor} shrink-0"></span>
+                <span>${message}</span>
+            `;
+
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 2800);
+        }
+
+        // ============================================================================
+        // INISIALISASI EVENT LISTENER SAAT WINDOW LOAD
+        // ============================================================================
+
+        window.onload = function () {
+            // 1. Navigasi Tab Inspector Kanan
+            document.querySelectorAll('.inspector-tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const target = tab.dataset.tab;
+                    document.querySelectorAll('.inspector-tab').forEach(t => {
+                        const active = t.dataset.tab === target;
+                        t.classList.toggle('bg-obsidian-800', active);
+                        t.classList.toggle('text-white', active);
+                        t.classList.toggle('font-semibold', active);
+                        t.classList.toggle('border', active);
+                        t.classList.toggle('border-zinc-700/60', active);
+                        t.classList.toggle('text-zinc-400', !active);
+                    });
+                    document.querySelectorAll('.inspector-panel').forEach(p => {
+                        p.classList.toggle('hidden', p.id !== `panel-${target}`);
+                    });
+                });
+            });
+
+            // 2. Upload File & Drag-and-Drop
+            const fileInput = document.getElementById('file-input');
+            const dropzone = document.getElementById('upload-dropzone');
+
+            document.getElementById('btn-trigger-upload').addEventListener('click', () => fileInput.click());
+            document.getElementById('btn-dropzone-browse').addEventListener('click', (e) => {
+                e.stopPropagation();
+                fileInput.click();
+            });
+            dropzone.addEventListener('click', () => fileInput.click());
+
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files && e.target.files[0]) {
+                    handleFileUpload(e.target.files[0]);
+                }
+            });
+
+            // Drag & drop ke seluruh area viewport
+            const viewportStage = document.getElementById('viewport-stage');
+            viewportStage.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropzone.classList.add('border-indigo-500', 'bg-indigo-950/20');
+            });
+            viewportStage.addEventListener('dragleave', () => {
+                dropzone.classList.remove('border-indigo-500', 'bg-indigo-950/20');
+            });
+            viewportStage.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropzone.classList.remove('border-indigo-500', 'bg-indigo-950/20');
+                if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                    handleFileUpload(e.dataTransfer.files[0]);
+                }
+            });
+
+            // 3. Tombol Contoh / Preset Demo Avatar IMVU
+            const demoThemes = ['streetwear', 'cyber', 'glam'];
+            let demoIdx = 0;
+
+            document.getElementById('btn-load-demo').addEventListener('click', () => {
+                const chosen = demoThemes[demoIdx % demoThemes.length];
+                demoIdx++;
+                loadImageFromSrc(createDemoAvatarDataUrl(chosen), `Demo IMVU (${chosen.toUpperCase()})`);
+            });
+
+            document.getElementById('btn-dropzone-demo').addEventListener('click', (e) => {
+                e.stopPropagation();
+                loadImageFromSrc(createDemoAvatarDataUrl('streetwear'), 'Demo IMVU Dark Goth');
+            });
+
+            document.querySelectorAll('.demo-preset-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const mode = btn.dataset.demo;
+                    loadImageFromSrc(createDemoAvatarDataUrl(mode), `Demo IMVU (${mode.toUpperCase()})`);
+                });
+            });
+
+            // 4. Split-Slider Interaktif (Mouse & Touch)
+            const compWrapper = document.getElementById('comparison-wrapper');
+            compWrapper.addEventListener('mousedown', (e) => {
+                state.isDraggingSplit = true;
+                updateSplitPosition(e.clientX);
+            });
+            window.addEventListener('mousemove', (e) => {
+                if (!state.isDraggingSplit) return;
+                updateSplitPosition(e.clientX);
+            });
+            window.addEventListener('mouseup', () => {
+                state.isDraggingSplit = false;
+            });
+
+            compWrapper.addEventListener('touchstart', (e) => {
+                state.isDraggingSplit = true;
+                if (e.touches[0]) updateSplitPosition(e.touches[0].clientX);
+            }, { passive: true });
+            window.addEventListener('touchmove', (e) => {
+                if (!state.isDraggingSplit || !e.touches[0]) return;
+                updateSplitPosition(e.touches[0].clientX);
+            }, { passive: true });
+            window.addEventListener('touchend', () => {
+                state.isDraggingSplit = false;
+            });
+
+            // Kontrol Cepat Viewport (Split 50%, Tahan Asli, Reset)
+            document.getElementById('btn-split-center').addEventListener('click', () => setSplitPercent(50));
+
+            const holdBtn = document.getElementById('btn-hold-original');
+            let prevSplit = 50;
+            const showFullOriginal = () => {
+                prevSplit = state.splitPercent;
+                setSplitPercent(100);
+            };
+            const restoreSplit = () => setSplitPercent(prevSplit);
+
+            holdBtn.addEventListener('mousedown', showFullOriginal);
+            holdBtn.addEventListener('mouseup', restoreSplit);
+            holdBtn.addEventListener('mouseleave', () => { if (state.splitPercent === 100) restoreSplit(); });
+            holdBtn.addEventListener('touchstart', (e) => { e.preventDefault(); showFullOriginal(); });
+            holdBtn.addEventListener('touchend', restoreSplit);
+
+            document.getElementById('btn-reset-params').addEventListener('click', () => {
+                state.params = {
+                    grade: 'none',
+                    sharpness: 45,
+                    clarity: 35,
+                    contrast: 15,
+                    bloom: 20,
+                    saturation: 10,
+                    grain: 8,
+                    vignette: 25
+                };
+                if (state.hasImage) {
+                    state.workingSourceImage = state.originalImage;
+                    state.isAiEnhanced = false;
+                    document.getElementById('viewport-mode-label').textContent = 'Mode A: Real-Time UHD Enhancer';
+                    document.getElementById('after-badge-label').textContent = 'UHD 8K ENHANCED';
+                }
+                syncSlidersFromState();
+                applyRealtimeEnhancement();
+                showToast('Pengaturan dikembalikan ke standar studio.', 'info');
+            });
+
+            // 5. Event Slider Real-Time Enhancer (Mode A)
+            const bindSlider = (id, key, formatFn) => {
+                const el = document.getElementById(id);
+                el.addEventListener('input', (e) => {
+                    const val = parseInt(e.target.value, 10);
+                    state.params[key] = val;
+                    document.getElementById(`val-${key}`).textContent = formatFn(val);
+                    applyRealtimeEnhancement();
+                });
+            };
+
+            bindSlider('slider-sharpness', 'sharpness', v => `${v}%`);
+            bindSlider('slider-clarity', 'clarity', v => `${v}%`);
+            bindSlider('slider-contrast', 'contrast', v => v > 0 ? `+${v}` : `${v}`);
+            bindSlider('slider-bloom', 'bloom', v => `${v}%`);
+            bindSlider('slider-saturation', 'saturation', v => v > 0 ? `+${v}%` : `${v}%`);
+            bindSlider('slider-grain', 'grain', v => `${v}%`);
+            bindSlider('slider-vignette', 'vignette', v => `${v}%`);
+
+            // Preset Color Grading
+            const gradeNames = {
+                'none': 'Netral Studio',
+                'dark-streetwear': 'Dark Streetwear',
+                'cyberpunk-neon': 'Cyberpunk Neon',
+                'warm-editorial': 'Warm Editorial',
+                'soft-pastel': 'Soft Pastel Dream'
+            };
+
+            document.querySelectorAll('.grade-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.grade-btn').forEach(b => {
+                        b.classList.remove('border-indigo-500/60', 'bg-indigo-500/10');
+                        b.classList.add('border-zinc-800', 'bg-obsidian-850');
+                    });
+                    btn.classList.remove('border-zinc-800', 'bg-obsidian-850');
+                    btn.classList.add('border-indigo-500/60', 'bg-indigo-500/10');
+
+                    state.params.grade = btn.dataset.grade;
+                    document.getElementById('active-grade-label').textContent = gradeNames[state.params.grade];
+                    applyRealtimeEnhancement();
+                });
+            });
+
+            // 6. Preset & Tombol AI Render (Mode B)
+            document.querySelectorAll('.ai-preset-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.ai-preset-btn').forEach(b => {
+                        b.classList.remove('border-fuchsia-500/60', 'bg-fuchsia-500/10');
+                        b.classList.add('border-zinc-800', 'bg-obsidian-850');
+                    });
+                    btn.classList.remove('border-zinc-800', 'bg-obsidian-850');
+                    btn.classList.add('border-fuchsia-500/60', 'bg-fuchsia-500/10');
+
+                    const presetKey = btn.dataset.aipreset;
+                    document.getElementById('ai-prompt-input').value = AI_PRESETS[presetKey];
+                });
+            });
+
+            document.getElementById('btn-run-ai-render').addEventListener('click', runGeminiAiRender);
+
+            // 7. Pengaturan Skala & Format Ekspor
+            document.querySelectorAll('.scale-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.scale-btn').forEach(b => {
+                        b.classList.remove('border-indigo-500/60', 'bg-indigo-500/10');
+                        b.classList.add('border-zinc-800', 'bg-obsidian-850');
+                    });
+                    btn.classList.remove('border-zinc-800', 'bg-obsidian-850');
+                    btn.classList.add('border-indigo-500/60', 'bg-indigo-500/10');
+
+                    state.exportScale = btn.dataset.scale;
+                    updateResolutionMetadata();
+                });
+            });
+
+            document.querySelectorAll('.format-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.format-btn').forEach(b => {
+                        b.classList.remove('border-indigo-500/60', 'bg-indigo-500/10', 'text-white', 'font-semibold');
+                        b.classList.add('border-zinc-800', 'bg-obsidian-850', 'text-zinc-300');
+                    });
+                    btn.classList.remove('border-zinc-800', 'bg-obsidian-850', 'text-zinc-300');
+                    btn.classList.add('border-indigo-500/60', 'bg-indigo-500/10', 'text-white', 'font-semibold');
+
+                    state.exportFormat = btn.dataset.format;
+                });
+            });
+
+            document.getElementById('btn-header-download').addEventListener('click', exportHighResImage);
+            document.getElementById('btn-panel-download').addEventListener('click', exportHighResImage);
+
+            // 8. Responsif saat jendela diubah ukurannya
+            window.addEventListener('resize', () => {
+                if (state.hasImage) {
+                    fitCanvasesToViewport();
+                    drawOriginalCanvas();
+                    applyRealtimeEnhancement();
+                }
+            });
+        };
+    </script>
+</body>
+</html>
